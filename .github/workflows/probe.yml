@@ -1,0 +1,16 @@
+name: Runner Probe
+on:
+  workflow_dispatch:
+jobs:
+  probe-ubuntu-2204:
+    runs-on: ubuntu-22.04
+    steps:
+      - run: echo hello from ubuntu-22.04
+  probe-windows:
+    runs-on: windows-latest
+    steps:
+      - run: echo hello from windows
+  probe-selfhosted:
+    runs-on: self-hosted
+    steps:
+      - run: echo hello from self-hosted
