@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   poll:
-    runs-on: [self-hosted, windows, proton-poller]
+    runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
       - name: Checkout
