@@ -1,3 +1,5 @@
+import { httpFetch } from './http.mjs';
+
 const token = process.env.GH_TOKEN;
 const repo = process.env.GH_REPO;
 if (!token || !repo) {
@@ -14,7 +16,7 @@ const headers = {
 const file = 'heartbeat.json';
 let sha = null;
 try {
-  const res = await fetch(`https://api.github.com/repos/${repo}/contents/${file}`, { headers });
+  const res = await httpFetch(`https://api.github.com/repos/${repo}/contents/${file}`, { headers });
   if (res.ok) sha = (await res.json()).sha;
 } catch {}
 const body = {
@@ -23,7 +25,7 @@ const body = {
   branch: 'main',
 };
 if (sha) body.sha = sha;
-const put = await fetch(`https://api.github.com/repos/${repo}/contents/${file}`, {
+const put = await httpFetch(`https://api.github.com/repos/${repo}/contents/${file}`, {
   method: 'PUT',
   headers,
   body: JSON.stringify(body),
