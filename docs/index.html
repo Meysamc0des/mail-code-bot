@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mail Code Bot — دریافت کد تایید در تلگرام</title>
+  <meta name="description" content="پلتفرم دریافت خودکار کد تایید Firefox از صندوق ایمیل و ارسال به ربات تلگرام" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📬</text></svg>" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <div class="container">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2 11 13" />
+            <path d="M22 2 15 22l-4-9-9-4Z" />
+          </svg>
+        </div>
+        <div>
+          <h1>Mail Code Bot</h1>
+          <p class="sub">دریافت خودکار کد تایید Firefox از ایمیل‌ها و ارسال به تلگرام</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a id="repo-link" class="btn ghost sm" target="_blank" rel="noopener">مخزن گیت‌هاب</a>
+        <a id="actions-link" class="btn ghost sm" target="_blank" rel="noopener">اجراهای ربات</a>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="stat">
+        <span class="stat-label">اکانت‌های فعال</span>
+        <strong id="stat-accounts" class="stat-value">—</strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label">آخرین اجرای ربات</span>
+        <strong id="stat-run" class="stat-value small">—</strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label">فاصله بررسی صندوق‌ها</span>
+        <strong class="stat-value small">هر ۱۰ ثانیه</strong>
+      </div>
+    </section>
+
+    <section id="connect-card" class="card">
+      <div id="connect-form">
+        <h2>اتصال به گیت‌هاب</h2>
+        <p class="muted">
+          برای مدیریت اکانت‌ها، یک‌بار توکن گیت‌هاب خود را وارد کن. توکن فقط در همین مرورگر ذخیره می‌شود و اکانت‌ها در مخزن خصوصی
+          <code id="data-repo-name" dir="ltr"></code> نگهداری می‌شوند.
+        </p>
+        <div class="row">
+          <input id="token-input" type="password" dir="ltr" placeholder="github_pat_..." autocomplete="off" spellcheck="false" />
+          <button id="connect-btn" class="btn primary">اتصال</button>
+        </div>
+        <p class="hint">توکن نیاز به دسترسی <b>Contents: Read and write</b> روی مخزن داده‌ها دارد.</p>
+      </div>
+      <div id="connected-box" class="connected hidden">
+        <div class="connected-info">
+          <span class="dot ok"></span>
+          <span>متصل به گیت‌هاب: <b id="connected-user" dir="ltr"></b></span>
+        </div>
+        <button id="disconnect-btn" class="btn ghost sm">قطع اتصال</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>اکانت‌های ایمیل</h2>
+          <p class="muted">ایمیل و رمز اکانت‌هایی که می‌خواهی کدهای Firefox آن‌ها رصد شود را وارد کن.</p>
+        </div>
+        <button id="add-btn" class="btn primary">+ افزودن اکانت</button>
+      </div>
+
+      <form id="account-form" class="account-form hidden" autocomplete="off">
+        <h3 id="form-title">افزودن اکانت جدید</h3>
+        <div class="form-grid">
+          <label class="field">
+            <span>سرویس ایمیل</span>
+            <select id="f-provider">
+              <option value="proton">Proton Mail</option>
+              <option value="gmail">Gmail (IMAP)</option>
+              <option value="outlook">Outlook (IMAP)</option>
+              <option value="yahoo">Yahoo (IMAP)</option>
+              <option value="imap">IMAP دلخواه</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>آدرس ایمیل</span>
+            <input id="f-email" type="email" dir="ltr" placeholder="name@proton.me" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>رمز عبور</span>
+            <div class="pass-wrap">
+              <input id="f-password" type="password" dir="ltr" placeholder="••••••••" autocomplete="new-password" />
+              <button type="button" id="f-toggle-pass" class="icon-btn" title="نمایش رمز">👁</button>
+            </div>
+          </label>
+          <label class="field hidden" id="host-row">
+            <span>هاست IMAP</span>
+            <input id="f-host" type="text" dir="ltr" placeholder="imap.example.com" spellcheck="false" />
+          </label>
+          <label class="field hidden" id="port-row">
+            <span>پورت</span>
+            <input id="f-port" type="number" dir="ltr" placeholder="993" value="993" />
+          </label>
+        </div>
+        <p id="provider-hint" class="hint"></p>
+        <div class="form-actions">
+          <button type="submit" id="form-submit" class="btn primary">ذخیره اکانت</button>
+          <button type="button" id="form-cancel" class="btn ghost hidden">انصراف</button>
+        </div>
+      </form>
+
+      <div id="accounts-list" class="accounts-list"></div>
+      <div id="accounts-empty" class="empty hidden">
+        <div class="empty-icon">📭</div>
+        <p>هنوز اکانتی اضافه نشده است. با دکمه «افزودن اکانت» شروع کن.</p>
+      </div>
+      <p id="locked-note" class="muted locked-note">برای مشاهده و ویرایش اکانت‌ها ابتدا توکن گیت‌هاب را متصل کن.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>وضعیت ربات</h2>
+          <p class="muted">ربات روی GitHub Actions اجرا می‌شود و هر ۱۰ ثانیه صندوق‌ها را بررسی می‌کند.</p>
+        </div>
+        <button id="refresh-run" class="btn ghost sm">بروزرسانی</button>
+      </div>
+      <div class="run-box">
+        <div class="run-status">
+          <span id="run-dot" class="dot"></span>
+          <span id="run-status-text">در حال دریافت وضعیت…</span>
+        </div>
+        <div id="run-time" class="muted small"></div>
+        <a id="run-link" class="link hidden" target="_blank" rel="noopener">مشاهده آخرین اجرا در گیت‌هاب ↗</a>
+      </div>
+    </section>
+
+    <section class="card how">
+      <h2>چطور کار می‌کند؟</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num">۱</span>
+          <div><b>افزودن اکانت</b><p class="muted">ایمیل و رمز اکانت جدیدت (Proton Mail یا هر سرویس IMAP) را اینجا ثبت کن.</p></div>
+        </li>
+        <li>
+          <span class="step-num">۲</span>
+          <div><b>پایش هر ۱۰ ثانیه</b><p class="muted">ربات صندوق ورودی همه اکانت‌های فعال را مدام بررسی می‌کند و ایمیل‌های دیگر را کاملاً نادیده می‌گیرد.</p></div>
+        </li>
+        <li>
+          <span class="step-num">۳</span>
+          <div><b>ارسال کد به تلگرام</b><p class="muted">به‌محض رسیدن ایمیل Firefox، فقط کد ۶ رقمی به شکل «کد تایید ورود به اپ : ۱۲۳۴۵۶» به ربات تلگرام ارسال می‌شود.</p></div>
+        </li>
+      </ol>
+    </section>
+
+    <footer class="footer">
+      <p>اطلاعات اکانت‌ها در مخزن خصوصی گیت‌هاب نگهداری می‌شود و در این صفحه عمومی نمایش داده نمی‌شود. توکن گیت‌هاب فقط در مرورگر خودت ذخیره شده است.</p>
+    </footer>
+  </div>
+
+  <div id="toast-wrap" class="toast-wrap"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

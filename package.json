@@ -1,0 +1,16 @@
+{
+  "name": "mail-code-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram relay for Firefox verification codes",
+  "scripts": {
+    "start": "node poller/main.mjs"
+  },
+  "dependencies": {
+    "imapflow": "^1.0.197",
+    "mailparser": "^3.7.2",
+    "playwright": "^1.56.1",
+    "undici": "^7.16.0"
+  }
+}
