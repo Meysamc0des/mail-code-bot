@@ -19,6 +19,7 @@
     editingId: null,
     busy: false,
     lastRun: null,
+    status: null,
     showPasswords: {},
   };
 
@@ -209,52 +210,60 @@
   }
 
   function renderRun() {
-    const run = state.lastRun;
     const dot = $('#run-dot');
     const text = $('#run-status-text');
     const time = $('#run-time');
     const link = $('#run-link');
-    if (!run) {
+    if (!state.user) {
       dot.className = 'dot';
-      text.textContent = 'هنوز اجرایی ثبت نشده است';
+      text.textContent = 'برای مشاهده وضعیت، توکن گیت‌هاب را متصل کن';
       time.textContent = '';
       link.classList.add('hidden');
       $('#stat-run').textContent = '—';
       return;
     }
-    const running = run.status !== 'completed';
-    let label;
-    let cls;
-    if (running) {
-      label = 'در حال اجرا';
-      cls = 'run';
-    } else if (run.conclusion === 'success') {
-      label = 'موفق';
-      cls = 'ok';
-    } else if (run.conclusion === 'cancelled' || run.conclusion === 'skipped') {
-      label = 'لغو / جایگزین شده';
-      cls = '';
-    } else {
-      label = 'ناموفق';
-      cls = 'err';
+    const status = state.status;
+    if (!status || !status.lastPollAt) {
+      dot.className = 'dot';
+      text.textContent = 'هنوز وضعیتی ثبت نشده است';
+      time.textContent = '';
+      link.classList.add('hidden');
+      $('#stat-run').textContent = '—';
+      return;
     }
-    dot.className = 'dot ' + cls;
-    text.textContent = `${label}${run.event ? ` (${run.event === 'schedule' ? 'زمان‌بندی' : run.event === 'workflow_dispatch' ? 'دستی' : run.event})` : ''}`;
-    const when = new Date(run.updated_at || run.created_at);
-    time.textContent = 'آخرین بروزرسانی: ' + when.toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' });
-    link.href = run.html_url;
-    link.classList.remove('hidden');
-    $('#stat-run').textContent = label;
+    const age = Date.now() - new Date(status.lastPollAt).getTime();
+    const active = age < 3 * 60 * 1000;
+    dot.className = 'dot ' + (active ? 'ok' : 'err');
+    text.textContent = active ? 'ربات فعال است ✓' : 'ربات غیرفعال یا قطع است';
+    time.textContent = 'آخرین بررسی صندوق‌ها: ' + new Date(status.lastPollAt).toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' });
+    link.classList.add('hidden');
+    $('#stat-run').textContent = active ? 'فعال' : 'غیرفعال';
   }
 
   async function loadRun() {
-    try {
-      const res = await gh(`/repos/${CFG.owner}/${CFG.repo}/actions/runs?per_page=1`);
-      if (!res.ok) return;
-      const json = await res.json();
-      state.lastRun = (json.workflow_runs && json.workflow_runs[0]) || null;
+    if (!state.user) {
+      state.status = null;
       renderRun();
-    } catch {}
+      return;
+    }
+    try {
+      const res = await gh(dataPath('status.json'));
+      if (!res.ok) {
+        state.status = null;
+        renderRun();
+        return;
+      }
+      const json = await res.json();
+      let data = {};
+      try {
+        data = JSON.parse(decodeBase64Utf8(json.content) || '{}');
+      } catch {}
+      state.status = data;
+      renderRun();
+    } catch {
+      state.status = null;
+      renderRun();
+    }
   }
 
   async function connect(silent = false) {
@@ -270,6 +279,7 @@
       renderConnect();
       renderStats();
       renderList();
+      loadRun();
       if (!silent) toast('با موفقیت متصل شد ✓');
     } catch (e) {
       state.user = null;
