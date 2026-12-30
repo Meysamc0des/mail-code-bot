@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   poll:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows, proton-poller]
     timeout-minutes: 350
     steps:
       - name: Checkout
@@ -31,7 +31,9 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
         run: npm ci
 
-      - name: Ensure browser
+      - name: Ensure browser (Linux only)
+        if: runner.os == 'Linux'
+        shell: bash
         run: |
           if command -v google-chrome >/dev/null 2>&1 || command -v google-chrome-stable >/dev/null 2>&1; then
             echo "Chrome available: $(google-chrome --version 2>/dev/null || google-chrome-stable --version)"
@@ -45,6 +47,7 @@ jobs:
           DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PROXY_URL: ${{ vars.PROXY_URL }}
           POLL_MS: '10000'
           RUN_MINUTES: '335'
         run: node poller/main.mjs
@@ -54,4 +57,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          PROXY_URL: ${{ vars.PROXY_URL }}
         run: node poller/heartbeat.mjs
