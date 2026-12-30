@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import os from 'node:os';
 import { log, sleep, maskEmail } from './logger.mjs';
 import { DataRepo } from './data.mjs';
 import { StateStore } from './state.mjs';
@@ -57,6 +58,14 @@ let stopping = false;
 process.on('SIGTERM', () => { stopping = true; });
 process.on('SIGINT', () => { stopping = true; });
 
+async function writeStatus() {
+  try {
+    await dataRepo.putJson('status.json', { lastPollAt: new Date().toISOString(), accounts: workers.size, host: os.hostname() }, 'update status');
+  } catch (e) {
+    log('status write failed:', String(e.message).slice(0, 120));
+  }
+}
+
 log(`poller starting: poll=${POLL_MS}ms run=${RUN_MINUTES}min`);
 for (let attempt = 1; ; attempt++) {
   try {
@@ -73,8 +82,10 @@ for (let attempt = 1; ; attempt++) {
   }
 }
 
+await writeStatus();
 const endAt = Date.now() + RUN_MINUTES * 60 * 1000;
 let lastSync = Date.now();
+let lastStatus = Date.now();
 while (!stopping && Date.now() < endAt) {
   await sleep(2000);
   if (Date.now() - lastSync > 60000) {
@@ -84,6 +95,10 @@ while (!stopping && Date.now() < endAt) {
     } catch (e) {
       log('account sync failed:', String(e.message).slice(0, 160));
     }
+  }
+  if (Date.now() - lastStatus > 5 * 60 * 1000) {
+    lastStatus = Date.now();
+    await writeStatus();
   }
 }
 
